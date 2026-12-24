@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# doorman CLI wrapper — uses the project venv
+set -euo pipefail
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+cd "$DIR"
+exec "$DIR/.venv/bin/python" -m doorman.cli "$@"

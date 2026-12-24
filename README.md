@@ -38,6 +38,18 @@ pattern works for any login-walled source (Imgur, Facebook, paywalled sites…).
 `412` = no session saved; `502 {"error":"upstream_blocked"}` = the site answered
 with a block/challenge (session probably needs refreshing).
 
+## Configuration (env)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DOORMAN_TOKEN` | — (required) | bearer token for every `/api/*` call |
+| `DOORMAN_DATA_DIR` | `./data` | session store root (`sessions/<site>.json`) |
+| `DOORMAN_HOST` / `DOORMAN_PORT` | `0.0.0.0` / `9140` | listen address |
+| `DOORMAN_IMPERSONATE` | `safari` | `curl_cffi` browser profile for fetches |
+| `DOORMAN_TIMEOUT` | `30` | upstream request timeout (s) |
+| `DOORMAN_CHECK_MINUTES` | `60` | background session re-check interval (`0` = off) |
+| `NTFY_SERVER_URL` `NTFY_PUBLISH_TOPIC` `NTFY_TOKEN` | — | ntfy alerts (`NTFY_TITLE`, `NTFY_TAGS`, `NTFY_PRIORITY` optional) |
+
 ## Run
 
 Host (current): systemd user unit `doorman.service` on port 9140, env file

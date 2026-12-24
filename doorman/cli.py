@@ -7,6 +7,7 @@ from . import config
 
 def cmd_serve(args):
     import waitress
+
     from .server import create_app, start_checker
     app = create_app()
     start_checker()

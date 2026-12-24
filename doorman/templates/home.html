@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>doorman · status</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --fg: #16181d; --muted: #5c6470;
+    --line: #e2e5ea; --ok: #17803d; --ok-bg: #e7f5ec; --bad: #b3261e; --bad-bg: #fdecea;
+    --unk: #7a5c00; --unk-bg: #fdf3d7; --accent: #3451b2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101216; --card: #181b21; --fg: #e8eaee; --muted: #98a1ad;
+      --line: #2a2f38; --ok: #54d17e; --ok-bg: #12291b; --bad: #ff8a80; --bad-bg: #331a18;
+      --unk: #e8c05c; --unk-bg: #2f2712; --accent: #8ea6ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 48px; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  header { margin-bottom: 28px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  .brand .ver { color: var(--muted); font-size: 13px; }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+    display: inline-block; margin-right: 2px; align-self: center;
+  }
+  .tag { margin: 6px 0 0; color: var(--muted); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+       margin: 30px 0 10px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .row1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .site { font-weight: 600; font-size: 16px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { color: var(--ok); background: var(--ok-bg); }
+  .pill.bad { color: var(--bad); background: var(--bad-bg); }
+  .pill.unknown { color: var(--unk); background: var(--unk-bg); }
+  .detail { color: var(--muted); margin-top: 4px; word-break: break-word; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .meta a { color: var(--accent); }
+  .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 10px;
+           padding: 18px 16px; color: var(--muted); }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+         background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+          border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+       font-weight: 600; }
+  td.p { white-space: nowrap; font-weight: 600; }
+  .foot { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="dot"></span><h1>doorman</h1><span class="ver">v{{ version }}</span></div>
+    <p class="tag">Logged-in fetch gateway — session status &amp; checks.</p>
+  </header>
+
+  <h2>Sessions</h2>
+  {% if sessions %}
+    {% for s in sessions %}
+      {% set lc = s.last_check or {} %}
+      {% set ok = lc.get('ok') %}
+      {% set state = 'ok' if ok == true else ('bad' if ok == false else 'unknown') %}
+      {% set label = 'healthy' if state == 'ok' else ('attention' if state == 'bad' else 'no check') %}
+      <div class="card">
+        <div class="row1">
+          <span class="site">{{ s.site }}</span>
+          <span class="pill {{ state }}">{{ label }}</span>
+        </div>
+        {% if lc.get('detail') %}<div class="detail">{{ lc.detail }}</div>{% endif %}
+        <div class="meta">
+          <span>{{ s.cookie_count }} cookie{{ '' if s.cookie_count == 1 else 's' }}</span>
+          <span>checked {{ (lc.get('at') or '—')|replace('T', ' ')|replace('Z', ' UTC') }}</span>
+          {% if s.note %}<span>{{ s.note }}</span>{% endif %}
+          {% if s.home %}<a href="{{ s.home }}" target="_blank" rel="noopener">home ↗</a>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No sessions saved yet — <code>PUT /api/sessions/&lt;site&gt;</code> with a
+      cookie list to add one.</div>
+  {% endif %}
+
+  <h2>API</h2>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+    <tr><td class="p">GET</td><td><code>/health</code></td><td>liveness (no auth)</td></tr>
+    <tr><td class="p">GET</td><td><code>/api/status</code></td><td>sessions + last checks</td></tr>
+    <tr><td class="p">GET · PUT · DELETE</td><td><code>/api/sessions/&lt;site&gt;</code></td><td>session metadata / save cookie list (runs a check) / remove</td></tr>
+    <tr><td class="p">POST</td><td><code>/api/sessions/&lt;site&gt;/check</code></td><td>re-run the session check now</td></tr>
+    <tr><td class="p">GET</td><td><code>/api/reddit/r/&lt;sub&gt;/top</code></td><td>normalized subreddit listing (uses the <code>reddit</code> session)</td></tr>
+    <tr><td class="p">POST</td><td><code>/api/fetch</code></td><td>fetch a URL with a session's cookies → text</td></tr>
+  </table>
+  <p class="foot">API calls need <code>Authorization: Bearer $DOORMAN_TOKEN</code> · page refreshes every
+    60&nbsp;s · <a href="/health">/health</a></p>
+</main>
+</body>
+</html>

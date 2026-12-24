@@ -5,8 +5,7 @@ from urllib.parse import urlparse
 
 from curl_cffi import requests as creq
 
-from . import config
-from . import store
+from . import config, store
 
 
 class UpstreamError(Exception):
@@ -62,7 +61,8 @@ def normalize_reddit_post(p: dict) -> dict:
     }
 
 
-def fetch_reddit(sub: str, t: str = "day", limit: int = 50, session: dict | None = None) -> list[dict]:
+def fetch_reddit(sub: str, t: str = "day", limit: int = 50,
+                 session: dict | None = None) -> list[dict]:
     """Listing via old.reddit JSON in the signed-in session. Raises UpstreamError."""
     if not re.match(r"^[A-Za-z0-9_]{1,50}$", sub or ""):
         raise ValueError("bad subreddit name")
@@ -86,7 +86,8 @@ def fetch_reddit(sub: str, t: str = "day", limit: int = 50, session: dict | None
         except ValueError:
             errors.append(f"{host}: non-JSON response")
             continue
-        posts = [normalize_reddit_post(c.get("data") or {}) for c in children if isinstance(c, dict)]
+        posts = [normalize_reddit_post(c.get("data") or {}) for c in children
+                 if isinstance(c, dict)]
         return [p for p in posts if p.get("title")]
     raise UpstreamError(403 if errors else 502, "; ".join(errors) or "reddit fetch failed")
 
@@ -106,7 +107,8 @@ def check_session(site: str, session: dict | None) -> dict:
                         return {"ok": True, "at": at, "detail": "reddit listing OK"}
                 except ValueError:
                     pass
-                return {"ok": False, "at": at, "detail": "reddit returned non-JSON (challenge page?)"}
+                return {"ok": False, "at": at,
+                        "detail": "reddit returned non-JSON (challenge page?)"}
             return {"ok": False, "at": at, "detail": f"reddit HTTP {r.status_code}"}
         except Exception as exc:
             return {"ok": False, "at": at, "detail": f"{type(exc).__name__}: {str(exc)[:100]}"}
@@ -116,9 +118,11 @@ def check_session(site: str, session: dict | None) -> dict:
         return {"ok": True, "at": at, "detail": "no check available (no home url); assumed OK"}
     try:
         r = http_get(home, session=session)
-        blocked = re.search(r"blocked by network security|prove your humanity|access denied", r.text or "", re.I)
+        blocked = re.search(r"blocked by network security|prove your humanity|access denied",
+                            r.text or "", re.I)
         if r.status_code == 200 and not blocked:
             return {"ok": True, "at": at, "detail": f"home {home} HTTP 200"}
-        return {"ok": False, "at": at, "detail": f"home {home} HTTP {r.status_code}" + (" (blocked)" if blocked else "")}
+        detail = f"home {home} HTTP {r.status_code}" + (" (blocked)" if blocked else "")
+        return {"ok": False, "at": at, "detail": detail}
     except Exception as exc:
         return {"ok": False, "at": at, "detail": f"{type(exc).__name__}: {str(exc)[:100]}"}

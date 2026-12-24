@@ -1,8 +1,7 @@
 """Session store: one JSON file per site under <data>/sessions/<site>.json."""
 import json
-import re
 import pathlib
-import time
+import re
 from datetime import datetime, timezone
 
 from . import config

@@ -25,6 +25,7 @@ pattern works for any login-walled source (Imgur, Facebook, paywalled sites…).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| GET | `/` | status page: sessions + last checks (no cookie values; auto-refreshes) |
 | GET | `/health` | liveness (no auth) |
 | GET | `/api/status` | list sessions + last_check |
 | GET | `/api/sessions/<site>` | session metadata (cookie *names* only) |
@@ -47,3 +48,19 @@ https://doorman.devgnome.com.
 .venv/bin/python -m doorman.cli serve     # (bin/doorman serve)
 bin/doorman status                        # list sessions + checks from the store
 ```
+
+## Tests
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q      # all network calls are mocked; no live requests
+.venv/bin/ruff check .
+```
+
+The repo root holds the CI workflow templates (`tests.yaml`, `develop.yaml`,
+`docker.yaml`) — they are meant to be copied into `.gitea/workflows/` by a
+maintainer (the agent account can't write there). `tests.yaml` runs ruff +
+pytest on push/PR; `develop.yaml` builds the rolling `develop` image and
+`docker.yaml` builds a release image from `v*.*.*` tags (both via
+`private/ci/.gitea/workflows/docker-publish.yaml@v1`; needs repo variable
+`DOCKERHUB_TARGET=digitaladapt/doorman`).

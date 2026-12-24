@@ -1,0 +1,47 @@
+# TEMPLATE — move to .gitea/workflows/tests.yaml after review (iris can't edit .gitea/workflows).
+#
+# Runs lint (ruff) + tests (pytest) on every push and PR.
+# Based on the public/mcp-server tests workflow (python flavour); the PHP
+# projects use private/ci/.gitea/workflows/php-test.yaml instead.
+
+name: Tests
+
+on:
+  push:
+    branches:
+      - 'main'
+      - 'feat*'
+      - 'fix*'
+      - 'cleanup*'
+      - 'chore*'
+  pull_request:
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3   # standalone binary, no python, no cache
+
+  test:
+    name: Tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Set up Python
+        uses: actions/setup-python@v5     # no cache: key — uv handles caching
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: uv pip install --system -r requirements.txt -r requirements-dev.txt
+      - name: Run pytest
+        run: pytest -q

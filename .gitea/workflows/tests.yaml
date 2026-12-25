@@ -1,5 +1,3 @@
-# TEMPLATE — move to .gitea/workflows/tests.yaml after review (iris can't edit .gitea/workflows).
-#
 # Runs lint (ruff) + tests (pytest) on every push and PR.
 # Based on the public/mcp-server tests workflow (python flavour); the PHP
 # projects use private/ci/.gitea/workflows/php-test.yaml instead.

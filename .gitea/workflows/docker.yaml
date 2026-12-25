@@ -1,5 +1,3 @@
-# TEMPLATE — move to .gitea/workflows/docker.yaml after review (iris can't edit .gitea/workflows).
-#
 # Push a v*.*.* tag → build and push the version tag and :latest to Docker Hub.
 
 name: Push Docker

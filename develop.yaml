@@ -1,0 +1,23 @@
+# TEMPLATE — move to .gitea/workflows/develop.yaml after review (iris can't edit .gitea/workflows).
+#
+# Push main → build and push the rolling "develop" image tag to Docker Hub.
+#
+# Repo variable needed: DOCKERHUB_TARGET = digitaladapt/doorman
+
+name: Push Develop
+
+on:
+  push:
+    branches:
+      - 'main'
+
+jobs:
+  docker:
+    uses: private/ci/.gitea/workflows/docker-publish.yaml@v1
+    with:
+      mode: develop
+      image-target: ${{ vars.DOCKERHUB_TARGET }}
+
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

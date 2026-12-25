@@ -1,25 +1,23 @@
 """Doorman HTTP API (Flask): session store + Reddit listing + generic fetch."""
 import hmac
-import json
 import re
 import threading
 import time
 from functools import wraps
 
 import requests as plain_requests
-from flask import Flask, g, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
-from . import __version__, config
+from . import __version__, config, store
 from . import fetch as ft
-from . import store
 
 
 def _notify(message: str):
     if not (config.NTFY_SERVER_URL and config.NTFY_PUBLISH_TOPIC):
         return
     try:
-        headers = {"Title": config.NTFY_TITLE, "Tags": config.NTFY_TAGS, "Priority": config.NTFY_PRIORITY,
-                   "Markdown": "yes"}
+        headers = {"Title": config.NTFY_TITLE, "Tags": config.NTFY_TAGS,
+                   "Priority": config.NTFY_PRIORITY, "Markdown": "yes"}
         if config.NTFY_TOKEN:
             headers["Authorization"] = f"Bearer {config.NTFY_TOKEN}"
         plain_requests.post(f"{config.NTFY_SERVER_URL}/{config.NTFY_PUBLISH_TOPIC}",
@@ -58,6 +56,11 @@ def _run_check(site: str, session: dict | None) -> dict:
 def create_app() -> Flask:
     app = Flask(__name__)
 
+    @app.route("/")
+    def home():
+        """Public status page: sessions + last checks (no cookie values)."""
+        return render_template("home.html", sessions=store.list_sessions(), version=__version__)
+
     @app.route("/health")
     def health():
         return jsonify({"ok": True, "service": "doorman", "version": __version__,
@@ -75,7 +78,8 @@ def create_app() -> Flask:
         if s is None:
             return jsonify({"error": "no such session"}), 404
         return jsonify({"site": site, "updated_at": s.get("updated_at"), "note": s.get("note", ""),
-                        "home": s.get("home", ""), "cookie_names": [c["name"] for c in s.get("cookies", [])],
+                        "home": s.get("home", ""),
+                        "cookie_names": [c["name"] for c in s.get("cookies", [])],
                         "last_check": s.get("last_check")})
 
     @app.route("/api/sessions/<site>", methods=["PUT"])
@@ -86,7 +90,8 @@ def create_app() -> Flask:
         if not isinstance(cookies, list):
             return jsonify({"error": "cookies: list of {name, value, domain} required"}), 400
         try:
-            saved = store.save_session(site, cookies, note=data.get("note", ""), home=data.get("home", ""))
+            saved = store.save_session(site, cookies, note=data.get("note", ""),
+                                       home=data.get("home", ""))
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
         chk = _run_check(site, saved)
@@ -116,14 +121,16 @@ def create_app() -> Flask:
             return jsonify({"error": "bad limit"}), 400
         session = store.load_session("reddit")
         if session is None:
-            return jsonify({"error": "no_session", "detail": "no reddit session saved — log in and PUT /api/sessions/reddit"}), 412
+            msg = "no reddit session saved — log in and PUT /api/sessions/reddit"
+            return jsonify({"error": "no_session", "detail": msg}), 412
         try:
             posts = ft.fetch_reddit(sub, t=t, limit=limit, session=session)
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
         except ft.UpstreamError as exc:
             _run_check_if_needed("reddit", session, exc)
-            return jsonify({"error": "upstream_blocked", "status": exc.status, "detail": exc.detail}), 502
+            return jsonify({"error": "upstream_blocked", "status": exc.status,
+                            "detail": exc.detail}), 502
         return jsonify({"sub": sub, "t": t, "count": len(posts), "posts": posts})
 
     @app.route("/api/fetch", methods=["POST"])
@@ -146,7 +153,8 @@ def create_app() -> Flask:
         try:
             r = ft.http_get(url, session=session)
         except Exception as exc:
-            return jsonify({"error": "fetch_failed", "detail": f"{type(exc).__name__}: {str(exc)[:120]}"}), 502
+            detail = f"{type(exc).__name__}: {str(exc)[:120]}"
+            return jsonify({"error": "fetch_failed", "detail": detail}), 502
         ct = r.headers.get("content-type", "")
         body = r.text
         out = {"status": r.status_code, "url": str(r.url), "content_type": ct}
